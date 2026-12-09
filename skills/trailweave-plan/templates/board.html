@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project board</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f8f6ee;
+      --lane: #efece0;
+      --card: #fffdf8;
+      --ink: #182922;
+      --muted: #405349;
+      --link: #15534a;
+      --active: #7b3f18;
+      --line: #d4cdbb;
+      --control: #607464;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .page {
+      max-inline-size: 90rem;
+      margin-inline: auto;
+      padding: clamp(1rem, 3vw, 2.5rem);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1rem;
+      border-block-end: 1px solid var(--line);
+      padding-block-end: 1rem;
+      margin-block-end: 1.25rem;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; }
+    h2 { font-size: 1.125rem; }
+    h3 { font-size: 1rem; }
+    #project-name { margin-block-start: .25rem; }
+
+    #domain-filter {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .25rem;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+
+    label { font-size: .875rem; font-weight: 600; }
+    select {
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--control);
+      border-radius: .25rem;
+      min-block-size: 2.75rem;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      padding-inline: .625rem;
+    }
+
+    a[href], select { cursor: pointer; }
+    a { color: var(--link); text-underline-offset: .15em; }
+    a:hover { text-decoration-thickness: .12em; }
+    a:active { color: var(--active); }
+    select:hover { border-color: var(--link); }
+    select:active { background: var(--lane); }
+    :is(a, select):focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+
+    .lanes { display: grid; gap: 1rem; align-items: start; }
+    .lane {
+      min-inline-size: 0;
+      padding: .875rem;
+      background: var(--lane);
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+    }
+
+    .count {
+      margin-inline-start: .375rem;
+      color: var(--muted);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tickets, .blockers { padding: 0; margin: 0; list-style: none; }
+    .tickets { display: grid; gap: .625rem; margin-block-start: .625rem; }
+    .card {
+      min-inline-size: 0;
+      padding: .25rem .75rem .75rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: .375rem;
+    }
+
+    .card a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+      max-inline-size: 100%;
+      padding-block: .25rem;
+    }
+
+    .meta, .lane-empty, .snapshot, footer { color: var(--muted); font-size: .875rem; }
+    .meta { font-variant-numeric: tabular-nums; }
+    .lane-empty { margin-block-start: .5rem; }
+    .ticket-state, .blocked-label { margin-block-start: .5rem; font-size: .875rem; font-weight: 600; }
+    .blocked-label { color: var(--active); }
+    .blockers a, .tracker-link { font-size: .875rem; }
+    .notice { margin-block-end: 1rem; }
+    .notice:empty { margin: 0; }
+    .snapshot { margin-block-start: .25rem; }
+    footer { margin-block-start: 1rem; }
+
+    @media (min-width: 60rem) {
+      .lanes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>Project board</h1>
+        <p id="project-name" hidden></p>
+        <p id="snapshot" class="snapshot" hidden>Tracker snapshot · Updated <time></time></p>
+      </div>
+      <div id="domain-filter" hidden>
+        <label for="feature-domain">Feature domain</label>
+        <select id="feature-domain">
+          <option value="">All domains</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <p id="notice" class="notice" role="status"></p>
+      <noscript>This board needs JavaScript to read board.json.</noscript>
+      <div class="lanes" hidden>
+        <section class="lane" data-status="backlog" aria-labelledby="backlog-heading">
+          <h2 id="backlog-heading">Backlog <span class="count"></span></h2>
+          <ul class="tickets" role="list"></ul>
+          <p class="lane-empty" hidden>No backlog tickets</p>
+        </section>
+        <section class="lane" data-status="ongoing" aria-labelledby="ongoing-heading">
+          <h2 id="ongoing-heading">Ongoing <span class="count"></span></h2>
+          <ul class="tickets" role="list"></ul>
+          <p class="lane-empty" hidden>No ongoing tickets</p>
+        </section>
+        <section class="lane" data-status="finished" aria-labelledby="finished-heading">
+          <h2 id="finished-heading">Finished <span class="count"></span></h2>
+          <ul class="tickets" role="list"></ul>
+          <p class="lane-empty" hidden>No finished tickets</p>
+        </section>
+      </div>
+    </main>
+    <footer>Read-only. Reload to see saved updates.</footer>
+  </div>
+
+  <script>
+    const notice = document.querySelector('#notice');
+    const domainFilter = document.querySelector('#feature-domain');
+    const lanes = new Map(
+      Array.from(document.querySelectorAll('[data-status]'), (lane) => [lane.dataset.status, lane])
+    );
+    const verificationLabels = new Map([
+      ['awaiting-verification', 'Awaiting verification'],
+      ['changes-requested', 'Changes requested'],
+    ]);
+    const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+    const markdownFile = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
+    const codedMarkdownFile = /^([A-Z][A-Z0-9]*-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,}))_[a-z]+_[a-z0-9]+(?:_[a-z0-9]+)*\.md$/;
+
+    function isSlug(value) {
+      return typeof value === 'string' && value === value.trim() && slug.test(value);
+    }
+
+    function isTrackerUrl(value) {
+      if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) return false;
+      try {
+        return Boolean(new URL(value).hostname);
+      } catch {
+        return false;
+      }
+    }
+
+    function isTicketPath({ path, featureDomain, id }) {
+      if (typeof path !== 'string') return false;
+      const parts = path.split('/');
+      const [domain, folder, file] = parts;
+      if (parts.length !== 3 || domain !== featureDomain || folder !== 'tickets'
+        || file !== file.trim()) return false;
+
+      if (isSlug(id)) {
+        return file.startsWith(`${id}-`) && markdownFile.test(file);
+      }
+
+      const codedFile = codedMarkdownFile.exec(file);
+      return codedFile !== null && codedFile[1] === id;
+    }
+
+    function isTicket(ticket) {
+      return ticket && isSlug(ticket.featureDomain)
+        && typeof ticket.title === 'string' && ticket.title.trim() && isTicketPath(ticket)
+        && lanes.has(ticket.status) && Array.isArray(ticket.blockedBy)
+        && (ticket.verification === undefined
+          || (ticket.status === 'ongoing' && verificationLabels.has(ticket.verification)))
+        && (ticket.trackerUrl === undefined || isTrackerUrl(ticket.trackerUrl));
+    }
+
+    function readTickets(index) {
+      if (!index || index.schemaVersion !== 1 || typeof index.project !== 'string' || !index.project.trim()
+        || !['local', 'tracker'].includes(index.source)
+        || (index.source === 'tracker'
+          && (typeof index.refreshedAt !== 'string' || !Number.isFinite(Date.parse(index.refreshedAt))))
+        || !Array.isArray(index.tickets) || !index.tickets.every(isTicket)) {
+        throw new Error('Invalid board index');
+      }
+
+      const byId = new Map(index.tickets.map((ticket) => [ticket.id, ticket]));
+      if (byId.size !== index.tickets.length
+        || index.tickets.some((ticket) => ticket.blockedBy.some((id) => id === ticket.id || !byId.has(id)))) {
+        throw new Error('Invalid ticket dependencies');
+      }
+      return byId;
+    }
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function ticketLink(ticket) {
+      const link = element('a', ticket.title);
+      link.href = ticket.path;
+      return link;
+    }
+
+    function ticketCard(ticket, byId) {
+      const card = element('li', '', 'card');
+      const heading = element('h3');
+      heading.append(ticketLink(ticket));
+      card.append(heading, element('p', `${ticket.id} · ${ticket.featureDomain}`, 'meta'));
+
+      if (ticket.verification) {
+        card.append(element('p', verificationLabels.get(ticket.verification), 'ticket-state'));
+      }
+
+      const blockers = ticket.blockedBy.map((id) => byId.get(id))
+        .filter((blocker) => blocker.status !== 'finished');
+      if (blockers.length) {
+        const list = element('ul', '', 'blockers');
+        list.setAttribute('role', 'list');
+        for (const blocker of blockers) {
+          const item = element('li');
+          item.append(ticketLink(blocker));
+          list.append(item);
+        }
+        card.append(element('p', 'Blocked by', 'blocked-label'), list);
+      }
+
+      if (ticket.trackerUrl) {
+        const link = element('a', 'Tracker', 'tracker-link');
+        link.href = new URL(ticket.trackerUrl).href;
+        link.setAttribute('aria-label', `Tracker for ${ticket.title}`);
+        card.append(link);
+      }
+      return card;
+    }
+
+    function render(index, byId) {
+      const domain = domainFilter.value;
+      const visible = index.tickets.filter((ticket) => !domain || ticket.featureDomain === domain);
+
+      for (const [status, lane] of lanes) {
+        const tickets = visible.filter((ticket) => ticket.status === status);
+        lane.querySelector('.count').textContent = tickets.length;
+        lane.querySelector('.tickets').replaceChildren(...tickets.map((ticket) => ticketCard(ticket, byId)));
+        lane.querySelector('.lane-empty').hidden = tickets.length > 0;
+      }
+
+      notice.textContent = index.tickets.length === 0
+        ? 'No tickets published yet'
+        : visible.length === 0 ? 'No tickets in this feature domain' : '';
+    }
+
+    async function loadBoard() {
+      notice.textContent = 'Loading tickets…';
+
+      try {
+        if (location.protocol === 'file:') throw new Error('HTTP is required to read the index');
+        const response = await fetch('./board.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Index request failed');
+        const index = await response.json();
+        const byId = readTickets(index);
+
+        const project = document.querySelector('#project-name');
+        project.textContent = index.project;
+        project.hidden = false;
+        if (index.source === 'tracker') {
+          const snapshot = document.querySelector('#snapshot');
+          const time = snapshot.querySelector('time');
+          time.dateTime = index.refreshedAt;
+          time.textContent = new Date(index.refreshedAt).toLocaleString();
+          snapshot.hidden = false;
+        }
+
+        const domains = Array.from(new Set(index.tickets.map((ticket) => ticket.featureDomain))).sort();
+        for (const domain of domains) domainFilter.add(new Option(domain, domain));
+        domainFilter.addEventListener('change', () => render(index, byId));
+        render(index, byId);
+        document.querySelector('#domain-filter').hidden = domains.length === 0;
+        document.querySelector('.lanes').hidden = false;
+      } catch {
+        notice.textContent = "Couldn't load board.json. Serve artifacts/work/ over local HTTP and check that board.json is a valid board index.";
+      }
+    }
+
+    loadBoard();
+  </script>
+</body>
+</html>
