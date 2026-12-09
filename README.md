@@ -42,23 +42,38 @@ Each skill has a `SKILL.md` entry point. Keep the skill directories together so 
 
 ## Install
 
-Run the installer from your project:
+### Requirements
+
+- Node.js 22.20 or later, with npm and npx available.
+- A coding agent that supports skills, such as OpenCode.
+
+### Install with npx
+
+From the root of the project where you want to use Trailweave, run:
 
 ```sh
 npx trailweave
 ```
 
-The installer uses the `skills` CLI and installs from the latest default branch of the Trailweave GitHub repository. It requires Node.js 22.20 or later. Choose all Trailweave skills so links between them work.
+The installer uses the `skills` CLI and fetches skills from the latest default branch of the Trailweave GitHub repository. If prompted, select your agent and all Trailweave skills; the skills link to one another.
 
-For a noninteractive project install for OpenCode:
+To install all skills for OpenCode without interactive prompts:
 
 ```sh
 npx trailweave --agent opencode --skill '*' --yes
 ```
 
-Use `npx trailweave --global` for a user-level install, or `npx trailweave --help` for more options. Restart your agent session if it loads skills only at startup.
+For a user-level install across projects, add `--global`:
 
-You can also use the skills installer directly:
+```sh
+npx trailweave --global
+```
+
+Run `npx trailweave --help` for more options. Restart your agent session if it loads skills only at startup.
+
+### Install directly from GitHub
+
+You can also install the same skills directly with the `skills` CLI. This is useful if the npm package is not yet available:
 
 ```sh
 npx skills add ahmadhafizh16/trailweave
